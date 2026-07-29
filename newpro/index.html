@@ -60,6 +60,45 @@
       display: block;          /* 가운데 정렬을 위해 block */
       margin: 1rem 0;       /* 위아래 여백 + 가로 중앙 */
       border-radius: 0.5rem;   /* 둥글둥글 귀엽게 */
+      cursor: pointer;
+    }
+    .image-viewer-modal,
+    .image-viewer-modal .modal-dialog,
+    .image-viewer-modal .modal-content,
+    .image-viewer-modal .modal-body {
+      background: #000 !important;
+    }
+    .image-viewer-modal .modal-content {
+      min-height: 100%;
+      border: 0;
+      border-radius: 0;
+    }
+    .image-viewer-close {
+      position: fixed;
+      top: 0.5rem;
+      right: 2rem;
+      z-index: 1060;
+      width: 2.1rem;
+      height: 2.1rem;
+      padding: 0.45rem;
+      border-radius: 50%;
+      background-color: rgba(0, 0, 0, 0.4);
+    }
+    .image-viewer-modal .modal-body {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 0 1rem 2rem;
+      overflow-y: auto;
+    }
+    .image-viewer-modal img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: none;
+      border-radius: 0;
+      cursor: default;
     }
     .keep-line-breaks {
       white-space: pre-line;
@@ -764,6 +803,18 @@
     </div>
   </div>
 
+  <!-- [게시글 이미지 전체화면 보기] -->
+  <div class="modal fade image-viewer-modal" id="imageViewerModal" tabindex="-1" aria-label="이미지 크게 보기" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen modal-dialog-scrollable">
+      <div class="modal-content">
+        <button type="button" class="btn-close btn-close-white image-viewer-close" data-bs-dismiss="modal" aria-label="닫기"></button>
+        <div class="modal-body" id="imageViewerBody">
+          <img id="imageViewerImage" src="" alt="" />
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 공통 HTML -->
   <div id="common-html"></div>
 
@@ -1031,6 +1082,10 @@
     const postCard = document.getElementById('postCard');
     const savePostBtn = document.getElementById('savePostBtn');
     const postList = document.getElementById('postList');
+    const imageViewerModalEl = document.getElementById('imageViewerModal');
+    const imageViewerModal = new bootstrap.Modal(imageViewerModalEl);
+    const imageViewerBody = document.getElementById('imageViewerBody');
+    const imageViewerImage = document.getElementById('imageViewerImage');
     const postTitle = document.getElementById('postTitle');
     const editModalEl = document.getElementById('editModal');
     const editModal = new bootstrap.Modal(editModalEl);
@@ -1050,6 +1105,30 @@
     const myRankEl = document.getElementById('myRank');
     const deleteAccountBtn = document.getElementById('deleteAccountBtn');
     const noticeContainer = document.getElementById('noticeContainer');
+
+    postList.addEventListener('click', (event) => {
+      const image = event.target.closest('.toastui-editor-contents img');
+      if (!image || !postList.contains(image)) {
+        return;
+      }
+
+      event.preventDefault();
+      imageViewerImage.src = image.currentSrc || image.src;
+      imageViewerImage.alt = image.alt || '게시글 이미지';
+      imageViewerBody.scrollTop = 0;
+      imageViewerModal.show();
+    });
+
+    imageViewerBody.addEventListener('click', (event) => {
+      if (event.target === imageViewerBody) {
+        imageViewerModal.hide();
+      }
+    });
+
+    imageViewerModalEl.addEventListener('hidden.bs.modal', () => {
+      imageViewerImage.removeAttribute('src');
+      imageViewerImage.alt = '';
+    });
 
     /********************************
      * 전역 상태 변수
