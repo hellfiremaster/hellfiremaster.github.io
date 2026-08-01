@@ -1089,6 +1089,8 @@
     const imageViewerModal = new bootstrap.Modal(imageViewerModalEl);
     const imageViewerBody = document.getElementById('imageViewerBody');
     const imageViewerImage = document.getElementById('imageViewerImage');
+    let imageViewerHistoryPushed = false;
+    let imageViewerClosingFromPopstate = false;
     const postTitle = document.getElementById('postTitle');
     const editModalEl = document.getElementById('editModal');
     const editModal = new bootstrap.Modal(editModalEl);
@@ -1134,6 +1136,13 @@
       imageViewerBody.classList.remove('image-viewer-body-centered');
       imageViewerImage.removeAttribute('src');
       imageViewerImage.alt = '';
+
+      // 뒤로가기로 닫힌 경우가 아니라면, 모달이 추가한 히스토리 엔트리를 정리합니다.
+      if (imageViewerHistoryPushed && !imageViewerClosingFromPopstate) {
+        history.back();
+      }
+      imageViewerHistoryPushed = false;
+      imageViewerClosingFromPopstate = false;
     });
 
     function updateImageViewerAlignment(animateMovement = false) {
@@ -1178,6 +1187,11 @@
     }
 
     imageViewerModalEl.addEventListener('shown.bs.modal', () => {
+      if (!imageViewerHistoryPushed) {
+        history.pushState({ imageViewerModalOpen: true }, '', window.location.href);
+        imageViewerHistoryPushed = true;
+      }
+
       // 모달 레이아웃이 확정된 다음 높이를 재측정해야 가운데 정렬이 정확합니다.
       requestAnimationFrame(() => updateImageViewerAlignment(true));
     });
@@ -1190,6 +1204,15 @@
       if (imageViewerModalEl.classList.contains('show')) {
         updateImageViewerAlignment();
       }
+    });
+
+    window.addEventListener('popstate', () => {
+      if (!imageViewerModalEl.classList.contains('show')) {
+        return;
+      }
+
+      imageViewerClosingFromPopstate = true;
+      imageViewerModal.hide();
     });
 
     /********************************
