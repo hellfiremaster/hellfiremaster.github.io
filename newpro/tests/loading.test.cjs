@@ -144,7 +144,42 @@ test('editor scripts load on demand, retry after failure, and are shared by both
   const [createResult, editResult] = await Promise.all([first, edit]);
   assert.equal(made.length, 2);
   assert.equal(createResult.options.theme, 'dark');
+  assert.equal(createResult.options.autofocus, false);
+  assert.equal(editResult.options.autofocus, false);
   assert.notEqual(createResult, editResult);
   assert.equal(await ctx.ensureEditor('create'), createResult);
   assert.equal(scripts.length, 3);
+});
+
+test('background preload waits for paint and idle time and shares scripts with an early click', async () => {
+  let frame, idle;
+  const made = [];
+  class Editor { constructor(options) { this.options = options; made.push(this); } }
+  Editor.plugin = { codeSyntaxHighlight() {} };
+  const ctx = context({
+    window: {
+      toastui: { Editor }, matchMedia: () => ({ matches: false }),
+      requestAnimationFrame: (callback) => { frame = callback; },
+      requestIdleCallback: (callback) => { idle = callback; },
+    },
+    createImageUploadHook() {},
+  });
+  vm.runInContext(editorSource, ctx);
+  const scripts = ctx.document.head.children;
+  ctx.scheduleEditorPreload();
+  assert.equal(scripts.length, 0);
+  frame();
+  assert.equal(scripts.length, 0);
+  idle();
+  assert.equal(scripts.length, 1);
+  assert.equal(made.length, 0);
+  const click = ctx.ensureEditor('create');
+  assert.equal(scripts.length, 1);
+  scripts[0].onload();
+  await new Promise(setImmediate);
+  assert.equal(scripts.length, 2);
+  scripts[1].onload();
+  await click;
+  assert.equal(made.length, 1);
+  assert.equal(made[0].options.autofocus, false);
 });
